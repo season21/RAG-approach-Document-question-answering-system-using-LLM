@@ -86,7 +86,7 @@ The application will open in your default browser at `http://localhost:8501`
 RAG-QA-System/
 ├── app.py                 # Main Streamlit application
 ├── requirements.txt       # Python dependencies
-├── .env.example          # Example environment variables file
+├── .env                   # Example environment variables file
 ├── .gitignore            # Git ignore file
 └── README.md             # Project documentation
 ```
