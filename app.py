@@ -33,8 +33,16 @@ def process_input(input_type, input_data):
     """Processes different input types and returns a vectorstore."""
     loader = None
     if input_type == "Link":
-        loader = WebBaseLoader(input_data)
-        documents = loader.load()
+        # Handle both single URL and list of URLs
+        if isinstance(input_data, list):
+            documents = []
+            for url in input_data:
+                if url.strip():  # Only load non-empty URLs
+                    loader = WebBaseLoader(url)
+                    documents.extend(loader.load())
+        else:
+            loader = WebBaseLoader(input_data)
+            documents = loader.load()
     elif input_type == "PDF":
         if isinstance(input_data, BytesIO):
             pdf_reader = PdfReader(input_data)

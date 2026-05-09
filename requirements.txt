@@ -9,3 +9,5 @@ sentence-transformers
 langchain-huggingface
 faiss-cpu
 python-docx
+torchvision
+python-dotenv
