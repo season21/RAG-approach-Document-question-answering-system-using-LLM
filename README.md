@@ -1,174 +1,310 @@
 # RAG Q&A System
 
-A Retrieval-Augmented Generation (RAG) based Question-Answering application built with Streamlit, LangChain, and Hugging Face models. This system allows users to upload or provide various document formats and ask questions about their content.
+A Retrieval-Augmented Generation (RAG) based Question-Answering application built using **Streamlit, LangChain, Hugging Face, and FAISS**.
+
+The application allows users to upload documents, provide text, or enter web URLs and ask questions based on the supplied content. It uses semantic search to retrieve relevant document chunks and a Hugging Face language model to generate contextual answers.
 
 ## Features
 
-- **Multiple Input Formats**: Support for PDF, Text, DOCX, TXT files, and web links
-- **Vector Storage**: Uses FAISS for efficient similarity search and retrieval
-- **Advanced NLP**: Powered by Hugging Face embeddings and language models
-- **Interactive UI**: Built with Streamlit for easy-to-use web interface
-- **LLM Integration**: Uses Meta Llama 3 8B Instruct model for question answering
+- **Multiple Input Formats:** Supports PDF, DOCX, TXT, plain text, and web URLs.
+- **Document Processing:** Extracts text and splits it into smaller chunks for efficient retrieval.
+- **Semantic Search:** Uses Hugging Face sentence embeddings to convert text into vector representations.
+- **Vector Database:** Uses FAISS for efficient similarity search.
+- **RAG Pipeline:** Retrieves relevant document chunks and passes them to the language model as context.
+- **Hugging Face Integration:** Uses a Hugging Face Inference API model for answer generation.
+- **Interactive Interface:** Built with Streamlit for a simple and user-friendly experience.
+- **User-Supplied API Key:** Users can enter their own Hugging Face API token through the sidebar.
+
+## Technology Stack
+
+| Component | Technology |
+|---|---|
+| Programming Language | Python |
+| Frontend | Streamlit |
+| LLM Framework | LangChain |
+| Embedding Model | sentence-transformers/all-MiniLM-L6-v2 |
+| Language Model | Meta Llama 3 8B Instruct |
+| Vector Store | FAISS |
+| Model Provider | Hugging Face Inference API |
+| Document Processing | PyPDF2, python-docx |
+| Text Splitting | CharacterTextSplitter |
 
 ## Supported Input Types
 
-- **Link**: Retrieve and process content from web URLs
-- **PDF**: Upload and extract text from PDF files
-- **Text**: Direct text input
-- **DOCX**: Microsoft Word document files
-- **TXT**: Plain text files
+The application supports the following input formats:
+
+- **Link:** Enter web URLs to retrieve and process webpage content.
+- **PDF:** Upload PDF documents and extract their text.
+- **Text:** Enter or paste text directly into the application.
+- **DOCX:** Upload Microsoft Word documents.
+- **TXT:** Upload plain text files.
+
+## How It Works
+
+The application follows a Retrieval-Augmented Generation pipeline:
+
+1. **Input Collection:** Users provide documents, text, or web URLs.
+2. **Text Extraction:** The application extracts text from the provided source.
+3. **Text Chunking:** Extracted text is divided into smaller chunks using `CharacterTextSplitter`.
+4. **Embedding Generation:** Hugging Face embeddings convert text chunks into numerical vectors.
+5. **Vector Storage:** FAISS stores the generated vectors for similarity search.
+6. **Question Processing:** The user enters a question about the supplied content.
+7. **Context Retrieval:** The retriever searches FAISS and retrieves the most relevant document chunks.
+8. **Answer Generation:** The retrieved context and question are passed to the Hugging Face language model.
+9. **Response Display:** The generated answer is displayed in the Streamlit interface.
+
+## Architecture
+
+```text
+          User
+           |
+           v
+      Streamlit UI
+           |
+           v
+     Select Input Type
+           |
+     +-----+------+
+     |            |
+   PDF/DOCX     URL/Text/TXT
+     |            |
+     +-----+------+
+           |
+           v
+      Text Extraction
+           |
+           v
+       Text Splitting
+           |
+           v
+    Hugging Face Embeddings
+           |
+           v
+       FAISS Vector Store
+           |
+           v
+       User Question
+           |
+           v
+      Similarity Search
+           |
+           v
+    Retrieve Relevant Chunks
+           |
+           v
+    Hugging Face LLM API
+           |
+           v
+     Generated Answer
+```
 
 ## Prerequisites
 
+Before running the application, install:
+
 - Python 3.8 or higher
-- Hugging Face API token (get it from [huggingface.co](https://huggingface.co/settings/tokens))
 - pip package manager
+- Git
+- Internet connection
+- Hugging Face account and an API token with access to an available inference provider/model
+
+**Important:** Hugging Face Inference API usage may require purchased credits or an eligible subscription. Users should check their account's inference availability.
+
+Get your API token here:
+
+https://huggingface.co/settings/tokens
 
 ## Installation
 
 ### 1. Clone the repository
+
 ```bash
 git clone https://github.com/yourusername/RAG-QA-System.git
 cd RAG-QA-System
 ```
 
 ### 2. Create a virtual environment
+
 ```bash
 python -m venv venv
 ```
 
 ### 3. Activate the virtual environment
 
-**On Windows:**
+**Windows:**
+
 ```bash
 venv\Scripts\activate
 ```
 
-**On macOS/Linux:**
+**macOS/Linux:**
+
 ```bash
 source venv/bin/activate
 ```
 
 ### 4. Install dependencies
+
 ```bash
 pip install -r requirements.txt
 ```
 
-### 5. Create a `.env` file
-Create a `.env` file in the project root directory and add your Hugging Face API key:
-```
-HUGGINGFACEHUB_API_KEY=your_huggingface_api_token_here
-```
+### 5. Run the application
 
-## Running the Application
-
-### Start the Streamlit app
 ```bash
 streamlit run app.py
 ```
 
-The application will open in your default browser at `http://localhost:8501`
+The application will open in your browser:
+
+```text
+http://localhost:8501
+```
 
 ## Usage
 
-1. **Select Input Type**: Choose from Link, PDF, Text, DOCX, or TXT
-2. **Provide Input**: 
-   - For Links: Enter multiple URLs
-   - For Files: Upload the file
-   - For Text: Type or paste the text
-3. **Click "Proceed"**: Process the input and create vector store
-4. **Ask Questions**: Enter your question about the uploaded content
-5. **Click "Submit"**: Get AI-generated answers based on the content
+1. Start the Streamlit application.
+2. Enter your Hugging Face API token in the sidebar.
+3. Select an input type: Link, PDF, Text, DOCX, or TXT.
+4. Provide the required input.
+5. Click **Proceed** to process the content and create the FAISS vector store.
+6. Enter a question related to your uploaded or provided content.
+7. Click **Submit** to generate an answer.
+8. View the response in the application.
 
 ## Project Structure
 
-```
+```text
 RAG-QA-System/
+│
 ├── app.py                 # Main Streamlit application
-├── requirements.txt       # Python dependencies
-├── .env                   # Example environment variables file
-├── .gitignore            # Git ignore file
-└── README.md             # Project documentation
+├── requirements.txt       # Project dependencies
+├── .gitignore             # Git ignored files
+└── README.md              # Project documentation
 ```
+
+## Core Models and Configuration
+
+### Embedding Model
+
+```text
+sentence-transformers/all-MiniLM-L6-v2
+```
+
+Used to generate 384-dimensional sentence embeddings for semantic similarity search.
+
+### Language Model
+
+```text
+meta-llama/Meta-Llama-3-8B-Instruct
+```
+
+Used through the Hugging Face Inference API to generate answers using retrieved document context.
+
+### RAG Configuration
+
+| Parameter | Value |
+|---|---|
+| Chunk Size | 1000 characters |
+| Chunk Overlap | 100 characters |
+| Retriever Top K | 4 |
+| Temperature | 0.6 |
+| Maximum New Tokens | 512 |
+| Embedding Device | CPU |
 
 ## Dependencies
 
-- **streamlit** (1.56.0): Web application framework
-- **langchain** (1.2.15): LLM framework
-- **langchain-community** (0.4.1): Community integrations
-- **langchain-huggingface** (1.2.2): Hugging Face integration
-- **langchain-core** (1.2.31): Core LangChain functionality
-- **langchain-text-splitters** (1.1.2): Text chunking utilities
-- **faiss-cpu** (1.13.2): Vector similarity search
-- **sentence-transformers** (5.4.1): Embeddings model
-- **python-dotenv** (1.2.2): Environment variable management
-- **PyPDF2** (3.0.1): PDF processing
-- **python-docx** (1.2.0): DOCX processing
-- **numpy** (2.4.4): Numerical computing
+The project uses the following main Python libraries:
 
-## Environment Variables
+- `streamlit`
+- `langchain`
+- `langchain-community`
+- `langchain-core`
+- `langchain-classic`
+- `langchain-huggingface`
+- `langchain-text-splitters`
+- `faiss-cpu`
+- `sentence-transformers`
+- `python-dotenv`
+- `PyPDF2`
+- `python-docx`
+- `numpy`
 
-Create a `.env` file in the root directory:
+Install all dependencies using:
 
-```env
-HUGGINGFACEHUB_API_KEY=your_token_here
+```bash
+pip install -r requirements.txt
 ```
 
-## Configuration
+## API Key Security
 
-### Model Settings
-- **Embeddings Model**: `sentence-transformers/all-mpnet-base-v2`
-- **LLM Model**: `meta-llama/Meta-Llama-3-8B-Instruct`
-- **Temperature**: 0.6 (controls randomness in responses)
-- **Chunk Size**: 1000 characters
-- **Chunk Overlap**: 100 characters
+- Users provide their own Hugging Face API token through the password-protected sidebar input.
+- Do not hardcode API tokens in the source code.
+- Never upload personal API tokens to GitHub.
+- Each user is responsible for their own Hugging Face API usage and applicable charges.
 
 ## Troubleshooting
 
-### Issue: "HUGGINGFACEHUB_API_KEY environment variable is not set"
-**Solution**: Ensure your `.env` file contains the correct API key and is in the project root directory.
+### 1. Hugging Face API Authentication Error
 
-### Issue: Models not loading
-**Solution**: First run may take time to download models. Ensure you have stable internet and sufficient disk space.
+**Possible cause:** Invalid, expired, or insufficiently authorized API token.
 
-### Issue: Out of memory errors
-**Solution**: Reduce the chunk size in the code or process smaller documents.
+**Solution:** Verify your token and ensure it has the required permissions.
 
-## Performance Considerations
+### 2. Payment Required (HTTP 402)
 
-- Uses CPU-based FAISS for vector search (can be optimized with GPU)
-- Model inference may be slow on CPU; consider using a GPU for faster responses
-- First startup downloads required models (~5-10 GB)
+**Possible cause:** Your Hugging Face account does not have sufficient inference credits or an eligible subscription.
+
+**Solution:** Check your Hugging Face billing and Inference Providers access.
+
+### 3. Model or Provider Not Available
+
+**Possible cause:** The selected model is unavailable through the configured inference provider.
+
+**Solution:** Check model availability and supported inference providers on Hugging Face.
+
+### 4. Embedding Model Download Issues
+
+**Possible cause:** Internet connectivity problems or insufficient disk space.
+
+**Solution:** Check your internet connection and allow the embedding model to download.
+
+### 5. Out of Memory Errors
+
+**Possible cause:** Processing large documents or multiple files.
+
+**Solution:** Try smaller documents and review the chunking configuration.
 
 ## Future Enhancements
 
-- [ ] GPU acceleration support
-- [ ] Multi-language support
-- [ ] Document persistence and caching
-- [ ] Chat history
-- [ ] Custom model selection
+- [ ] Chat history and conversational memory
+- [ ] Persistent vector database storage
+- [ ] Multiple document uploads
+- [ ] Custom embedding and LLM selection
+- [ ] GPU acceleration
+- [ ] Multi-language document support
 - [ ] Response streaming
-- [ ] Batch processing
+- [ ] Source document citations
+- [ ] Improved document processing and validation
+- [ ] Deployment on Streamlit Community Cloud
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Contributions are welcome!
+
+If you have suggestions, improvements, or find any issues, feel free to open an issue or submit a pull request.
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+This project is licensed under the MIT License.
 
 ## Author
 
-Ritu Mishra
-
-## Support
-
-For issues, questions, or suggestions, please open an issue on GitHub.
+**Ritu Mishra**
 
 ## Acknowledgments
 
-- [LangChain](https://www.langchain.com/) - LLM framework
-- [Streamlit](https://streamlit.io/) - Web framework
-- [Hugging Face](https://huggingface.co/) - Models and APIs
-- [FAISS](https://github.com/facebookresearch/faiss) - Vector similarity search
+- [LangChain](https://www.langchain.com/) – Framework for building LLM applications.
+- [Streamlit](https://streamlit.io/) – Framework for building interactive web applications.
+- [Hugging Face](https://huggingface.co/) – Embedding models and language model inference.
+- [FAISS](https://github.com/facebookresearch/faiss) – Efficient vector similarity search.
