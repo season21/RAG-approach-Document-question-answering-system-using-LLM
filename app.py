@@ -1,16 +1,17 @@
 import streamlit as st
-import faiss
+
 import os
 from io import BytesIO
 from docx import Document
-import numpy as np
+
 from langchain_community.document_loaders import WebBaseLoader
 from PyPDF2 import PdfReader
 #from langchain_community.chains import RetrievalQA
 from langchain_text_splitters import CharacterTextSplitter
-from langchain_community.embeddings import HuggingFaceEmbeddings
+#from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
-from langchain_community.docstore.in_memory import InMemoryDocstore
+
 from langchain_huggingface import HuggingFaceEndpoint
 from streamlit.runtime.uploaded_file_manager import UploadedFile
 from langchain_classic.chains.retrieval import create_retrieval_chain
@@ -22,12 +23,12 @@ import os
 
 load_dotenv()
 
-huggingface_api_key = os.getenv("HUGGINGFACEHUB_API_KEY")
+#huggingface_api_key = os.getenv("HUGGINGFACEHUB_API_KEY")
 
 # Retrieve the Hugging Face Hub API token from environment variable
 
-if not huggingface_api_key:
-    raise ValueError("HUGGINGFACEHUB_API_KEY environment variable is not set")
+#if not huggingface_api_key:
+#    raise ValueError("HUGGINGFACEHUB_API_KEY environment variable is not set")
 
 def process_input(input_type, input_data):
     """Processes different input types and returns a vectorstore."""
@@ -52,7 +53,7 @@ def process_input(input_type, input_data):
             raise ValueError("Invalid input data for PDF")
         text = ""
         for page in pdf_reader.pages:
-            text += page.extract_text()
+            text += page.extract_text() or ""
         documents = text
     elif input_type == "Text":
         if isinstance(input_data, str):
@@ -96,42 +97,62 @@ def process_input(input_type, input_data):
         encode_kwargs=encode_kwargs
     )
     # Create FAISS index
-    sample_embedding = np.array(hf_embeddings.embed_query("sample text"))
-    dimension = sample_embedding.shape[0]
-    index = faiss.IndexFlatL2(dimension)
-
-      # Create FAISS vector store with the embedding function
-    vector_store = FAISS(
-        embedding_function=hf_embeddings.embed_query,
-        index=index,
-        docstore=InMemoryDocstore(),
-        index_to_docstore_id={},
+    vector_store = FAISS.from_texts(
+    texts=texts,
+    embedding=hf_embeddings
     )
-    vector_store.add_texts(texts)  # Add documents to the vector store
     return vector_store
 
-def answer_question(vectorstore, query):
+def answer_question(vectorstore, query, huggingface_api_key):
     """Answers a question based on the provided vectorstore."""
-    llm = HuggingFaceEndpoint(repo_id= 'meta-llama/Meta-Llama-3-8B-Instruct', 
-                              token = huggingface_api_key, temperature= 0.6)
+    llm = HuggingFaceEndpoint(
+    repo_id="meta-llama/Meta-Llama-3-8B-Instruct",
+    huggingfacehub_api_token=huggingface_api_key,
+    task="text-generation",
+    max_new_tokens=512,
+    temperature=0.6,
+    do_sample=True
+)
     
-    system_prompt = (
-        "You are an assistant for question-answering tasks. "
-        "Use the following pieces of retrieved context to answer the question. "
-        "If you don't know the answer, just say that you don't know. "
-        "\n\n"
-        "{context}"
-    )
+    system_prompt = """
+You are an intelligent document question-answering assistant.
+
+Answer the user's question using only the retrieved context.
+
+Instructions:
+1. Do not make up information.
+2. If the answer is not present in the context,
+   say that you don't know.
+3. Give clear and concise answers.
+
+Context:
+{context}
+
+Question:
+{input}
+
+Answer:
+"""
     prompt = ChatPromptTemplate.from_template(system_prompt)
     
     question_answer_chain = create_stuff_documents_chain(llm, prompt)
-    rag_chain = create_retrieval_chain(vectorstore.as_retriever(), question_answer_chain)
+    retriever = vectorstore.as_retriever(
+    search_kwargs={"k": 4}
+    )
+    rag_chain = create_retrieval_chain(
+    retriever,
+    question_answer_chain
+    )
     
     answer = rag_chain.invoke({"input": query})
     return answer["answer"]
 
 def main():
     st.title("RAG Q&A App")
+    huggingface_api_key = st.sidebar.text_input(
+    "Enter Hugging Face API Key",
+    type="password"
+)
     input_type = st.selectbox("Input Type", ["Link", "PDF", "Text", "DOCX", "TXT"])
     if input_type == "Link":
         number_input = st.number_input(min_value=1, max_value=20, step=1, label = "Enter the number of Links")
@@ -146,7 +167,7 @@ def main():
     elif input_type == 'TXT':
         input_data = st.file_uploader("Upload a text file", type=['txt'])
     elif input_type == 'DOCX':
-        input_data = st.file_uploader("Upload a DOCX file", type=[ 'docx', 'doc'])
+        input_data = st.file_uploader("Upload a DOCX file", type=[ 'docx'])
     if st.button("Proceed"):
         # st.write(process_input(input_type, input_data))
         vectorstore = process_input(input_type, input_data)
@@ -154,8 +175,22 @@ def main():
     if "vectorstore" in st.session_state:
         query = st.text_input("Ask your question")
         if st.button("Submit"):
-            answer = answer_question(st.session_state["vectorstore"], query)
-            st.write(answer)
+
+            if not huggingface_api_key:
+                st.error("Please enter your Hugging Face API key.")
+
+            elif not query.strip():
+                st.warning("Please enter a question.")
+
+            else:
+                with st.spinner("Generating answer..."):
+                    answer = answer_question(
+                        st.session_state["vectorstore"],
+                        query,
+                        huggingface_api_key
+                    )
+
+                st.write(answer)
 
 if __name__ == "__main__":
     main()
